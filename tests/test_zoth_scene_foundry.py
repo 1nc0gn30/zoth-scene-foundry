@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -152,3 +153,57 @@ def test_production_guardrails():
     assert "depay" not in lower_html
     assert "license-modal" not in lower_html
     assert "paywall-modal" not in lower_html
+
+
+def test_security_headers_cors_and_no_listing():
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), SceneFoundryHandler)
+    port = srv.server_port
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/health",
+            headers={"Origin": "http://127.0.0.1:3000"},
+        )
+        with urllib.request.urlopen(req, timeout=5) as r:
+            assert r.status == 200
+            assert r.headers.get("X-Content-Type-Options") == "nosniff"
+            csp = r.headers.get("Content-Security-Policy", "")
+            assert "frame-ancestors 'self'" in csp
+            assert "http://127.0.0.1:*" in csp
+            assert r.headers.get("X-Frame-Options") is None
+            assert r.headers.get("Access-Control-Allow-Origin") == "http://127.0.0.1:3000"
+
+        evil = urllib.request.Request(
+            f"http://127.0.0.1:{port}/health",
+            headers={"Origin": "https://evil.example"},
+        )
+        with urllib.request.urlopen(evil, timeout=5) as r2:
+            assert r2.headers.get("Access-Control-Allow-Origin") is None
+
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/assets/", timeout=5)
+            raise AssertionError("directory listings must 404")
+        except urllib.error.HTTPError as e:
+            assert e.code == 404
+
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/no-such-page-xyz", timeout=5)
+            raise AssertionError("missing page should 404")
+        except urllib.error.HTTPError as e:
+            assert e.code == 404
+            assert e.headers.get("X-Content-Type-Options") == "nosniff"
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_no_inline_handlers_csp_delegation():
+    html = (REPO_ROOT / "public" / "index.html").read_text(encoding="utf-8")
+    assert "onclick=" not in html, "inline handlers must use data-action delegation"
+    for action in ("toggle-theme", "regen", "tube", "synthesize", "copy-sol", "copy-ascii"):
+        assert f'data-action="{action}"' in html, f"missing data-action {action}"
+    assert "addEventListener('click'" in html or 'addEventListener("click"' in html
+
+    gallery = (REPO_ROOT / "public" / "gallery.html").read_text(encoding="utf-8")
+    assert not re.search(r"<[a-zA-Z][^>]*\sonclick\s*=", gallery), "gallery must not use inline handlers"

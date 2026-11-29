@@ -21,6 +21,29 @@ class SceneFoundryHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(PUBLIC_DIR), **kwargs)
 
+    def end_headers(self):
+        # Hardened defaults on EVERY response (JSON, static, error pages).
+        # No X-Frame-Options by fleet rule (breaks :3000 iframe embed).
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header(
+            "Content-Security-Policy",
+            "frame-ancestors 'self' http://127.0.0.1:* http://localhost:*",
+        )
+        super().end_headers()
+
+    def list_directory(self, path):
+        # Never render directory listings (assets/ has no index.html).
+        self.send_error(404, "Not found")
+        return None
+
+    def _send_loopback_cors(self):
+        # Same-loopback CORS only (was wildcard `*`); omitted otherwise.
+        origin = (self.headers.get("Origin") or "").strip()
+        if origin.startswith(("http://127.0.0.1", "http://localhost")):
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+
     def do_GET(self):
         clean_path = self.path.split("?")[0].rstrip("/")
         if clean_path in ("/health", "/api/health"):
@@ -85,7 +108,7 @@ class SceneFoundryHandler(http.server.SimpleHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self._send_loopback_cors()
         self.end_headers()
         self.wfile.write(body)
 

@@ -332,8 +332,8 @@
     <a class="btn-gold" style="background:#D4AF37;color:#08080B;" href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer">
       ☕ Buy Us a Coffee (Stripe)
     </a>
-    <button type="button" class="btn-sol" style="background:#047857;color:#FFFFFF;border:1px solid #10B981;" onclick="navigator.clipboard?.writeText('GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK')?.catch(()=>{});this.textContent='✓ Copied GG2eQb...!'">◎ Solana Tip (GG2e...dXoK)</button>
-    <button id="themeToggleBtn" type="button" class="btn-sol" onclick="document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')==='light'?'dark':'light')">☀ Light / Dark</button>
+    <button type="button" class="btn-sol" style="background:#047857;color:#FFFFFF;border:1px solid #10B981;" data-action="copy-sol">◎ Solana Tip (GG2e...dXoK)</button>
+    <button id="themeToggleBtn" type="button" class="btn-sol" data-action="toggle-theme">☀ Light / Dark</button>
   </div>
 
   <main class="container">
@@ -370,7 +370,7 @@
           <span style="font-size:12px; color:var(--muted); font-family:var(--font-mono);" id="sceneMetaLabel">
             Scene #042 · Merkaba Vortex (Bayer 8x8)
           </span>
-          <button type="button" class="btn-gold" style="padding:4px 10px; font-size:11px;" onclick="regenerateSeed()">
+          <button type="button" class="btn-gold" style="padding:4px 10px; font-size:11px;" data-action="regen">
             Randomize Seed ⚡
           </button>
         </div>
@@ -383,11 +383,11 @@
           <span style="font-size:11px; font-family:var(--font-mono); color:var(--gold);" id="tubeNameLabel">AURUM GOLD</span>
         </div>
         <div class="tube-row">
-          <button type="button" class="tube-chip active" onclick="selectTube('gold', 'AURUM GOLD')">Gold</button>
-          <button type="button" class="tube-chip" onclick="selectTube('amber', 'RETRO AMBER')">Amber</button>
-          <button type="button" class="tube-chip" onclick="selectTube('cyan', 'CYBER CYAN')">Cyan</button>
-          <button type="button" class="tube-chip" onclick="selectTube('emerald', 'SOVEREIGN EMERALD')">Emerald</button>
-          <button type="button" class="tube-chip" onclick="selectTube('crimson', 'GHOST CRIMSON')">Crimson</button>
+          <button type="button" class="tube-chip active" data-action="tube" data-tube="gold" data-name="AURUM GOLD">Gold</button>
+          <button type="button" class="tube-chip" data-action="tube" data-tube="amber" data-name="RETRO AMBER">Amber</button>
+          <button type="button" class="tube-chip" data-action="tube" data-tube="cyan" data-name="CYBER CYAN">Cyan</button>
+          <button type="button" class="tube-chip" data-action="tube" data-tube="emerald" data-name="SOVEREIGN EMERALD">Emerald</button>
+          <button type="button" class="tube-chip" data-action="tube" data-tube="crimson" data-name="GHOST CRIMSON">Crimson</button>
         </div>
 
         <div>
@@ -403,8 +403,8 @@
 }</textarea>
         </div>
         <div style="display:flex; gap:10px;">
-          <button type="button" class="btn-gold" onclick="synthesizeScene()">Synthesize ASCII Scene ⚡</button>
-          <button type="button" class="btn-sol" onclick="navigator.clipboard?.writeText(document.getElementById('cliOut').textContent)?.catch(()=>{})">Copy ASCII Output</button>
+          <button type="button" class="btn-gold" data-action="synthesize">Synthesize ASCII Scene ⚡</button>
+          <button type="button" class="btn-sol" data-action="copy-ascii">Copy ASCII Output</button>
         </div>
         <pre id="cliOut">[FOUNDRY] Engine ready. 1000 deterministic scenes cataloged in out/index.json.</pre>
       </div>
@@ -516,6 +516,27 @@
       requestAnimationFrame(drawFoundry);
     }
     drawFoundry();
+
+    document.addEventListener('click', function (ev) {
+      var el = ev.target && ev.target.closest ? ev.target.closest('[data-action]') : null;
+      if (!el) return;
+      var action = el.getAttribute('data-action');
+      if (action === 'toggle-theme') {
+        var root = document.documentElement;
+        root.setAttribute('data-theme', root.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+      } else if (action === 'regen') {
+        regenerateSeed();
+      } else if (action === 'tube') {
+        selectTube(el.getAttribute('data-tube'), el.getAttribute('data-name'));
+      } else if (action === 'synthesize') {
+        synthesizeScene();
+      } else if (action === 'copy-sol' && navigator.clipboard) {
+        navigator.clipboard.writeText('GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK').catch(function () {});
+        el.textContent = 'Copied';
+      } else if (action === 'copy-ascii' && navigator.clipboard) {
+        navigator.clipboard.writeText(document.getElementById('cliOut').textContent).catch(function () {});
+      }
+    });
 
     function synthesizeScene() {
       const out = document.getElementById('cliOut');
