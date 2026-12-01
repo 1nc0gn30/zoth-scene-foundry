@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
   <title>Zoth Scene Foundry — 1000 Procedural ASCII &amp; Pixel-Art Scenes</title>
   <meta name="description" content="Procedural ZothOS-style ASCII + pixel-art scene engine. 1000 deterministic scenes with Bayer dither, tube palettes, and Three.js AsciiEffect stage on :8823." />
   <link rel="canonical" href="https://zoth-scene-foundry.netlify.app/" />
@@ -341,7 +342,7 @@
     <header>
       <div class="pill-cluster">
         <span class="pill pill-emerald">● ACTIVE DAEMON :8823</span>
-        <span class="pill pill-gold">v1.0.0 · MEDIA &amp; 3D</span>
+        <span class="pill pill-gold">v1.1.0 · MEDIA &amp; 3D</span>
         <span class="pill">1000 SCENES</span>
         <span class="pill">BAYER 8×8 DITHER</span>
       </div>
@@ -372,6 +373,9 @@
           </span>
           <button type="button" class="btn-gold" style="padding:4px 10px; font-size:11px;" data-action="regen">
             Randomize Seed ⚡
+          </button>
+          <button type="button" class="btn-sol" style="padding:4px 10px; font-size:11px;" data-action="copy-scene-link" aria-label="Copy shareable scene link">
+            Copy Scene Link
           </button>
         </div>
       </div>
@@ -465,6 +469,56 @@
       updateConfig();
     }
 
+    // --- Shareable Scene Links (?tube=&seed=) — one-shot, allowlist-validated ---
+    const FOUNDRY_TUBES = ['gold', 'amber', 'cyan', 'emerald', 'crimson'];
+    let __sceneLinkConsumed = false;
+
+    function applySceneFromURL() {
+      if (__sceneLinkConsumed) return;
+      __sceneLinkConsumed = true;
+      let params;
+      try {
+        params = new URLSearchParams(window.location.search);
+      } catch (e) { return; }
+      const t = params.get('tube');
+      if (t && FOUNDRY_TUBES.includes(t) && TUBES[t]) {
+        const chip = document.querySelector('.tube-chip[data-tube="' + t + '"]');
+        selectTube(t, chip ? chip.getAttribute('data-name') : t.toUpperCase());
+      }
+      const raw = params.get('seed');
+      if (raw !== null && raw !== '') {
+        const n = parseInt(raw, 10);
+        if (Number.isFinite(n) && n >= 1 && n <= 1000) {
+          seed = Math.floor(n);
+          document.getElementById('sceneMetaLabel').textContent = `Scene #${String(seed).padStart(3, '0')} · Bayer Dither Matrix`;
+          updateConfig();
+        }
+      }
+    }
+
+    function copySceneLink(fallbackBtn) {
+      const q = new URLSearchParams();
+      q.set('tube', FOUNDRY_TUBES.includes(currentTube) ? currentTube : 'gold');
+      q.set('seed', String(Math.min(1000, Math.max(1, seed || 42))));
+      const url = window.location.origin + window.location.pathname + '?' + q.toString();
+      const done = () => { if (fallbackBtn) fallbackBtn.textContent = '✓ Scene Link Copied'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done).catch(() => { if (fallbackBtn) fallbackBtn.textContent = 'Copy Blocked'; });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          done();
+        } catch (e) {
+          if (fallbackBtn) fallbackBtn.textContent = 'Copy Blocked';
+        }
+        ta.remove();
+      }
+    }
+
     function updateConfig() {
       const cfg = {
         scene_id: seed,
@@ -535,8 +589,12 @@
         el.textContent = 'Copied';
       } else if (action === 'copy-ascii' && navigator.clipboard) {
         navigator.clipboard.writeText(document.getElementById('cliOut').textContent).catch(function () {});
+      } else if (action === 'copy-scene-link') {
+        copySceneLink(el);
       }
     });
+
+    applySceneFromURL();
 
     function synthesizeScene() {
       const out = document.getElementById('cliOut');

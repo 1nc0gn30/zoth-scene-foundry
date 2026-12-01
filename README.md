@@ -4,7 +4,7 @@
 
 # Zoth Scene Foundry
 
-**Procedural ASCII, Ordered Bayer Dither & Pixel-Art Scene Engine (`v1.0.0`)**
+**Procedural ASCII, Ordered Bayer Dither & Pixel-Art Scene Engine (`v1.1.0`)**
 
 - **Zoth Studio Dossier**: [https://zoth.nullai.tech/tools/zoth-scene-foundry](https://zoth.nullai.tech/tools/zoth-scene-foundry)
 - **Local Workstation URL**: `http://127.0.0.1:8823`
@@ -19,6 +19,7 @@ Core capabilities:
 - **1,000 Deterministic Scenes**: Parametric geometric fields, raymarched 3D SDF panels (125 scenes), ordered Bayer dithering, and palette-snapped pixel-art PNG exports.
 - **6 Cathode Tube Palettes**: `gold`, `amber`, `cyan`, `emerald`, `crimson`, and `obsidian` (`aurum_gold`, `retro_amber`, `cyber_cyan`, `sovereign_emerald`, `ghost_crimson`).
 - **Dual Workstation & Contact Gallery**: Interactive synthesis stage at `http://127.0.0.1:8823` plus a searchable 1,000-scene contact sheet gallery at `http://127.0.0.1:8823/gallery.html`.
+- **Shareable Scene Links**: the `Copy Scene Link` control copies a `?tube=&seed=` URL that replays the exact palette and seed on open (allowlist-validated, 1–1000 clamped, one-shot apply).
 
 ## Architecture
 
@@ -83,7 +84,7 @@ node export-foundry.js out --limit 25 --scale 3
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/health`, `/api/health` | Daemon health status, version (`1.0.0`), and active port |
+| `GET` | `/health`, `/api/health` | Daemon health status, version (`1.1.0`), and active port |
 | `GET` | `/api/status` | Catalog scene count (`1000`), engine metadata, and tube palette list |
 | `GET` | `/api/scenes` | Sample slice of indexed scene descriptors from `out/index.json` |
 
